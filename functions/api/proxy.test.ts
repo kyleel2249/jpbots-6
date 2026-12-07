@@ -23,8 +23,8 @@ describe('Cloudflare Pages API proxy',()=>{
  });
  it('uses the direct Worker fallback when the Pages Service Binding is absent',async()=>{
   let captured:Request|undefined;const fetchMock=vi.fn(async(r:Request)=>{captured=r;return new Response('ok');});vi.stubGlobal('fetch',fetchMock);
-  const response=await onRequest(context('https://app.example/api/paper/account?mode=paper',{BACKEND_WORKER_URL:'https://worker.example.workers.dev'}));
-  expect(response.status).toBe(200);expect(captured?.url).toBe('https://worker.example.workers.dev/api/paper/account?mode=paper');expect(response.headers.get('x-jpbots-backend-transport')).toBe('direct-worker-fallback');
+  const response=await onRequest(context('https://app.example/api/paper/account?mode=paper',{OPERATOR_API_TOKEN:'server-secret',BACKEND_WORKER_URL:'https://worker.example.workers.dev'}));
+  expect(response.status).toBe(200);expect(captured?.url).toBe('https://worker.example.workers.dev/api/paper/account?mode=paper');expect(captured?.headers.get('authorization')).toBe('Bearer server-secret');expect(response.headers.get('x-jpbots-backend-transport')).toBe('direct-worker-fallback');
  });
  it('injects the server-side operator token in direct fallback mode',async()=>{
   let captured:Request|undefined;vi.stubGlobal('fetch',vi.fn(async(r:Request)=>{captured=r;return new Response('ok');}));
