@@ -49,7 +49,7 @@ function assess(e:MarketEvidence,division:TradingDivision,policy:DivisionPolicy)
  if(e.estimatedRoundTripCostBps>policy.maxRoundTripCostBps)vetoes.push('Estimated round-trip costs exceed division limit');
  if(e.liquidityUsd<policy.minLiquidityUsd)vetoes.push('Insufficient verified liquidity');
  if(volatilityPct<=0||volatilityPct>(division==='scalping'?2.5:8))vetoes.push('Volatility outside division operating envelope');
- if(division==='day-trading'&&!e.sessionEligible)vetoes.push('Outside configured day-trading session');
+ if(!e.sessionEligible)vetoes.push('Outside configured London/New York weekday trading sessions');
  let score=0,strategy='NO_TRADE';
  if(division==='scalping'){
   const micro=clamp((imbalance*(direction==='short'?-1:1)+1)*50);
