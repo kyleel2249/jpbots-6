@@ -6,6 +6,17 @@ export interface DivisionMarketInput {
   symbol:string; assetClass:string; candles1m:Candle[]; candles5m:Candle[]; candles1h:Candle[];
   book:OrderBookSnapshot; observedAt:number; sessionEligible?:boolean; feeBps?:number;
 }
+export function isLondonOrNewYorkSession(observedAt:number):boolean{
+  if(!Number.isFinite(observedAt))return false;
+  const isOpen=(timeZone:string)=>{
+    const parts=new Intl.DateTimeFormat('en-GB',{timeZone,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(observedAt));
+    const values=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+    if(values.weekday==='Sat'||values.weekday==='Sun')return false;
+    const minute=Number(values.hour)*60+Number(values.minute);
+    return minute>=8*60&&minute<17*60;
+  };
+  return isOpen('Europe/London')||isOpen('America/New_York');
+}
 const mean=(values:number[])=>values.length?values.reduce((a,b)=>a+b,0)/values.length:0;
 const direction=(values:number[]):Direction=>{
   if(values.length<22)return 'neutral';
@@ -70,7 +81,7 @@ export function buildDivisionMarketEvidence(input:DivisionMarketInput):MarketEvi
     scalpingMarketStructureShift:scalpMss,dayTradingMarketStructureShift:dayMss,scalpingVwapAligned:scalpVwapAligned,dayTradingVwapAligned:dayVwapAligned,
     trendAlignment:scalpDirection==='long'?1:scalpDirection==='short'?-1:0,
     orderBookImbalance:scalpImbalance,liquidityUsd:depthUsd,atrPct:dayVolatility,scalpingAtrPct:scalpVolatility,dayTradingAtrPct:dayVolatility,
-    dataAgeMs:Math.max(0,now-book.timestamp),scalpingDataAgeMs:book.trades?.length&&Math.max(...book.trades.map(t=>t.timestamp))<=now?Math.max(0,now-Math.max(...book.trades.map(t=>t.timestamp))):Number.MAX_SAFE_INTEGER,dayTradingDataAgeMs:Math.max(0,now-book.timestamp),sessionEligible:input.sessionEligible??true,
+    dataAgeMs:Math.max(0,now-book.timestamp),scalpingDataAgeMs:book.trades?.length&&Math.max(...book.trades.map(t=>t.timestamp))<=now?Math.max(0,now-Math.max(...book.trades.map(t=>t.timestamp))):Number.MAX_SAFE_INTEGER,dayTradingDataAgeMs:Math.max(0,now-book.timestamp),sessionEligible:input.sessionEligible??isLondonOrNewYorkSession(now),
     fvg:dayFvg||scalpFvg,liquiditySweep:daySweep||scalpSweep,marketStructureShift:dayMss,vwapAligned:dayVwapAligned,fundingExtreme:false
   };
 }
