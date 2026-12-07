@@ -202,7 +202,7 @@ Binance public REST provides historical funding and open-interest endpoints, but
 4. Verify `GET /api/paper/account` reports `mode: "paper"`, `initialEquity: 5`, and that `GET /api/operator/status` is healthy.
 5. Run the Predictive Liquidity assessment and verify both exchanges synchronise before interpreting a consensus.
 
-Do not apply remote migrations or deploy automatically from CI. The repository CI validates the migration locally and performs a Wrangler dry-run; remote database changes and production deployment remain explicit operator actions.
+**Production deployment is currently automated.** `.github/workflows/deploy-backend.yml` runs on pushes to `main`, manual dispatch, and a daily 00:05 UTC retry. After audit, tests, build, typecheck, local migration validation and Wrangler dry-run pass, it applies pending migrations to the remote D1 database and deploys the Worker (unless a successful deployment marker already exists for that commit). A merge to `main` can therefore change the production database schema and deploy backend code without a separate approval step. The workflow requires the GitHub Actions secret `CLOUDFLARE_API_TOKEN`; configure a protected GitHub Environment and approval gate if production releases must require human sign-off.
 
 
 ## Backend recovery, paper equity and LLM provider configuration
@@ -232,7 +232,7 @@ The analysis endpoint remains authenticated and analysis-only. LLM output is val
 
 ### Deploy the backend Worker
 
-A manual GitHub Actions workflow `.github/workflows/deploy-backend.yml` is provided. Add a GitHub Actions repository secret `CLOUDFLARE_API_TOKEN` with permission to deploy Workers in this account, then run the workflow from the Actions tab. Apply remote D1 migrations deliberately before deploying code that requires the new schema. This deployment workflow does not silently mutate the remote database.
+The same `.github/workflows/deploy-backend.yml` is both push-triggered and manually dispatchable. It automatically applies remote D1 migrations and deploys the Worker after all validation steps pass; see the production deployment warning above. Add a GitHub Actions repository secret `CLOUDFLARE_API_TOKEN` with permission to deploy Workers in this account. Do not merge changes that require production migration/deployment until the migration order and rollback plan have been reviewed.
 
 
 ## Global multi-asset market intelligence
