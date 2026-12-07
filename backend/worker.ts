@@ -16,7 +16,7 @@ import { buildInstitutionalTradePlan, replayInstitutionalStrategy, walkForwardIn
 import { arbitrateRuntimeEvidence, handlerForInstitutionalFinding, planAutonomousPaperWorkflow, type RuntimeTask, type RuntimeEvidence } from '../src/autonomous-runtime';
 import { assessAdvancedMarket } from '../src/advanced-intelligence';
 import { evaluateAdaptiveTrading, DEFAULT_DIVISION_POLICIES, type MarketEvidence, type TradingDivision, type DivisionPolicy } from '../src/adaptive-trading';
-import { buildDivisionMarketEvidence, buildLongPaperLevels } from '../src/adaptive-division-runtime';
+import { buildDivisionMarketEvidence, buildLongPaperLevels, isLondonOrNewYorkSession } from '../src/adaptive-division-runtime';
 import { assessDerivatives, type DerivativesSnapshot } from '../src/derivatives-intelligence';
 import { synchroniseExchanges, buildLiquidityMap, analyseLiquidations, buildSpecialistDebate, adversarialStrategyTest, evolveStrategies, calculatePortfolioRisk, simulateSmartExecution, makeDecisionEvent, verifyDecisionReplay, recoverAgentState, scoreStrategyGenome, type ExchangeQuote, type DerivativePoint } from '../src/predictive-liquidity-engine';
 
@@ -127,6 +127,7 @@ async function monitorPaperPositions(env:Env,symbol:string,book:OrderBookSnapsho
 }
 async function createPaperOrder(env:Env,body:any){
  if(!await masterTradingEnabled(env))return {error:'Universal master control is disabled; paper entries are blocked',status:423};
+ if(!isLondonOrNewYorkSession(Date.now()))return {error:'Paper entries are allowed only during London or New York weekday sessions (08:00–17:00 local time)',status:409};
  const symbol=String(body.symbol||'').toUpperCase(),stopPrice=Number(body.stopPrice),targetPrice=Number(body.targetPrice),riskPct=Number(body.riskPct??0.2),feeBps=Number(body.feeBps??10);
  if(!/^[A-Z0-9]{5,20}$/.test(symbol)||!Number.isFinite(stopPrice)||!Number.isFinite(targetPrice)||!Number.isFinite(riskPct)||!Number.isFinite(feeBps))return {error:'symbol, stopPrice, targetPrice and valid risk/fee values are required',status:400};
  const account=await getPaperAccount(env);if(!account)return {error:'Paper account has not been initialized; apply database migrations',status:503};
@@ -165,7 +166,8 @@ async function runInstitutionalStrategyWorkflow(env:Env,symbol:string,autoPaperR
  for(const [key,passed] of Object.entries(qualification.checks))if(!passed)qualification.reasons.push(key+' not satisfied');
  const runId=uuid(),createdAt=Date.now();let paperExecution:any={attempted:false,opened:false,reason:'Automatic paper entry not requested'};
  if(autoPaperRequested){
-  if(env.AUTO_PAPER_ENABLED!=='true')paperExecution={attempted:false,opened:false,reason:'Automatic paper entries are disabled by the AUTO_PAPER_ENABLED safety switch'};
+  if(!isLondonOrNewYorkSession(Date.now()))paperExecution={attempted:false,opened:false,reason:'Outside London and New York weekday trading sessions; research continues but no paper entry is allowed'};
+  else if(env.AUTO_PAPER_ENABLED!=='true')paperExecution={attempted:false,opened:false,reason:'Automatic paper entries are disabled by the AUTO_PAPER_ENABLED safety switch'};
   else{
    const current=await marketBundle(env,symbol),nearPlan=plan.entry!==null&&Math.abs(current.book.mid-plan.entry)/plan.entry<=.0015,geometry=plan.stop!==null&&plan.target!==null&&plan.stop<current.book.mid&&current.book.mid<plan.target;
    if(!amdSession.qualified)paperExecution={attempted:false,opened:false,reason:'AMD session gate rejected entry: '+amdSession.reason.join('; '),phase:amdSession.phase};
