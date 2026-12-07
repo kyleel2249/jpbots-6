@@ -431,7 +431,7 @@ async function runAdaptiveDivisionScan(env:Env){
 async function route(request:Request,env:Env):Promise<Response>{
  const url=new URL(request.url),path=url.pathname;
  if(request.method==='OPTIONS')return new Response(null,{status:204});
- const operatorOnly=path.startsWith('/api/amd/')||path.startsWith('/api/intelligence/')||path.startsWith('/api/paper/')||['/api/portfolio','/api/audit','/api/agents','/api/agent-tasks','/api/decisions','/api/scan','/api/backtest','/api/backtests','/api/institutional/analyses','/api/institutional/latest','/api/institutional/strategy/run','/api/institutional/strategy/latest','/api/adaptive-trading/status'].includes(path);
+ const operatorOnly=path.startsWith('/api/amd/')||path.startsWith('/api/intelligence/')||path.startsWith('/api/paper/')||['/api/portfolio','/api/audit','/api/agents','/api/agent-tasks','/api/decisions','/api/scan','/api/backtest','/api/backtests','/api/institutional/analyse','/api/institutional/analyses','/api/institutional/latest','/api/runtime/status','/api/orchestrator/status','/api/scanner/status','/api/market/klines','/api/market/depth','/api/institutional/strategy/run','/api/institutional/strategy/latest','/api/adaptive-trading/status'].includes(path);
  if(operatorOnly&&!operatorAuthorized(request,env))return json({error:'Operator authentication required'},401);
  if(path==='/api/intelligence/advanced'&&request.method==='POST'){
   const body=await request.json() as {symbol?:string};
